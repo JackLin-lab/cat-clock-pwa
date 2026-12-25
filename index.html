@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#38a9ff">
+<title>貓咪跳跳民國曆時鐘</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%;background:#3fb3ff;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+    -webkit-tap-highlight-color:transparent;overscroll-behavior:none;
+    font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif}
+  #c{position:fixed;left:0;top:0;display:block;touch-action:none}
+  .rb{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);width:38px;height:38px;border-radius:50%;border:none;
+    background:rgba(255,255,255,.78);font-size:19px;line-height:38px;padding:0;z-index:20}
+  #fs{left:8px}#snd{right:8px}#ring{left:54px}
+  #stopbar{position:fixed;left:50%;top:70%;transform:translateX(-50%);z-index:30;display:none;gap:12px;white-space:nowrap}
+  #stopbar button{padding:11px 26px;border:none;border-radius:40px;background:#fff;color:#c62828;font-size:20px;font-weight:900;box-shadow:0 5px 18px rgba(0,0,0,.3)}
+  #stopbar #restart{display:none;background:#c62828;color:#fff}
+  #sp{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;background:#f2f2f2;color:#212121}
+  #sp.open{display:flex}
+  #sp header{display:flex;align-items:center;gap:14px;padding:12px 16px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.09);font-size:18px;font-weight:800}
+  #spBack{border:none;background:none;font-size:26px;color:#00897b;padding:2px 8px}
+  #spBody{flex:1;overflow-y:auto;padding:14px 14px 24px;display:flex;flex-direction:column;gap:10px}
+  .sec{font-size:12px;font-weight:800;color:#757575}
+  .it{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:14px;border:2px solid #e0e0e0;background:#fff;font-weight:700;flex-shrink:0}
+  .it.sel{border-color:#00bfa5;background:#e0f2f1}
+  .it .ic{font-size:26px}.it .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .it .ck{color:#00897b;font-size:20px;visibility:hidden}.it.sel .ck{visibility:visible}
+  .it button{width:38px;height:38px;border-radius:50%;border:none;background:#00bfa5;color:#fff;flex-shrink:0}
+  #spDur{padding:12px;font-size:16px;flex-shrink:0}
+  #spUp{padding:18px;border:2px dashed #00bfa5;border-radius:14px;background:#e0f2f1;color:#00897b;font-weight:700;font-size:14px;flex-shrink:0}
+  #sp footer{padding:12px 14px calc(env(safe-area-inset-bottom,0px) + 16px);background:#fff}
+  #spSave{width:100%;padding:14px;border:none;border-radius:30px;background:#00bfa5;color:#fff;font-size:17px;font-weight:800}
+  #panel{position:fixed;left:3vw;right:3vw;bottom:calc(env(safe-area-inset-bottom,0px) + 1.2vh);z-index:10;
+    background:rgba(255,255,255,.9);border:3px solid #2f6f3a;border-radius:18px;padding:6px 7px 7px;
+    box-shadow:0 5px 0 #2f6f3a,0 8px 18px rgba(0,0,0,.25);color:#1f4f2a;box-sizing:border-box}
+  .tabs{display:flex;gap:6px}
+  .tabs button{flex:1;padding:5px 0;border:2px solid #2f6f3a;background:#fff;color:#2f6f3a;border-radius:12px;
+    font-size:14px;font-weight:800}
+  .tabs button.on{background:#2f6f3a;color:#fff}
+  .row{display:none;gap:4px;margin-top:5px}
+  .row.show{display:flex}
+  .row label{flex:1;min-width:0;display:flex}
+  .row label.wide{flex:1.35}
+  select{width:100%;font-size:15px;padding:5px 0;border-radius:9px;-webkit-appearance:none;appearance:none;border:2px solid #2f6f3a;background:#fff;color:#1f4f2a;
+    font-weight:700;text-align:center;text-align-last:center}
+  #rowW button{flex:1;min-width:0;padding:2px 0;border:2px solid #9e9e9e;border-radius:10px;background:#bdbdbd;color:#fff;
+    font-size:11px;font-weight:800;line-height:1.25}
+  #rowW button b{display:block;font-size:15px}
+  #rowW button.on{background:#2f6f3a;border-color:#1f4f2a}
+  #rowW.dim{opacity:.4}
+  #rowT.dim label:nth-child(-n+3){color:#9e9e9e}
+  #rowT.dim label:nth-child(-n+3) select{background:#e0e0e0;border-color:#bdbdbd;color:#9e9e9e}
+  #note{display:none;position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;padding:7px 14px;border-radius:20px;background:#c62828;color:#fff;font-size:14px;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+  #ok{display:block;width:100%;margin-top:5px;padding:6px 0;border:none;border-radius:14px;background:#ffb62e;color:#fff;
+    font-size:17px;font-weight:900;letter-spacing:.3em;text-shadow:0 1px 0 #a65a00;box-shadow:0 4px 0 #b8661a}
+  #ok:active{transform:translateY(3px);box-shadow:0 1px 0 #b8661a}
+  #rot{position:fixed;inset:0;background:#2f6f3a;color:#fff;display:none;z-index:99999;
+    align-items:center;justify-content:center;text-align:center;font-size:5vh;padding:10vh}
+  @media (orientation:landscape){#rot{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="fs" class="rb" aria-label="全螢幕">⛶</button>
+<button id="snd" class="rb" aria-label="聲音開關">🔊</button>
+<button id="ring" class="rb" aria-label="音樂及鈴聲選擇">🎵</button>
+<div id="stopbar"><button id="stop">停止</button><button id="restart">重新啟動</button></div>
+<div id="sp">
+  <header><button id="spBack" aria-label="返回">←</button>選擇鈴聲</header>
+  <div id="spBody">
+    <div class="sec">鈴聲播放時間</div>
+    <select id="spDur"></select>
+    <div class="sec">內建音效</div>
+    <div id="spList" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="sec">自訂音樂 / 系統鈴聲</div>
+    <button id="spUp">📂 從手機選擇音樂或系統鈴聲</button>
+    <input type="file" id="spFile" accept="audio/*" hidden>
+  </div>
+  <footer><button id="spSave">✅ 儲存鈴聲設定</button></footer>
+</div>
+<audio id="keep-audio" loop></audio><audio id="cd-audio"></audio><audio id="alarm-audio" loop></audio><audio id="preview-audio"></audio>
+<div id="panel">
+  <div class="tabs">
+    <button data-m="clock" class="on">目前時間</button>
+    <button data-m="target">日期時間倒數</button>
+    <button data-m="dur">倒數時間</button>
+  </div>
+  <div class="row" id="rowT">
+    <label class="wide"><select id="tY"></select></label>
+    <label><select id="tMo"></select></label>
+    <label><select id="tD"></select></label>
+    <label><select id="tH"></select></label>
+    <label><select id="tMi"></select></label>
+    <label><select id="tS"></select></label>
+  </div>
+  <div class="row" id="rowW"></div>
+  <div class="row" id="rowD">
+    <label><select id="dH"></select></label>
+    <label><select id="dMi"></select></label>
+    <label><select id="dS"></select></label>
+  </div>
+  <div id="note"></div>
+  <button id="ok">確定</button>
+</div>
+<div id="rot">📱<br><br>請把手機直立使用</div>
+
+<script>
+/* ====== 小狗圖片資料（沿用原檔） ====== */
+const META = {"vbw":480,"vbh":614,"piv":{},"eyes":[[222.41200230813618,129.3479515291402],[301.9042123485286,129.3479515291402]],"sprites":[{"name":"cat","x":0,"y":0,"w":480,"h":390,"uri":"data:image/webp;base64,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"}]};
+/* ====== 小狗跳跳・民國曆時鐘 / 倒數計時 ====== */
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,U=0,GY=0;
+const sprCache={};
+function fitGY(){
+  GY=H*0.74;
+  try{const t=document.getElementById('panel').getBoundingClientRect().top;if(t>0)GY=Math.min(GY,t-U*0.1)}catch(e){}
+}
+function resize(){
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  W=innerWidth;H=innerHeight;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
+  cv.style.width=W+'px';cv.style.height=H+'px';
+  U=Math.min(W,H*0.5);fitGY();
+  for(const k in sprCache)delete sprCache[k];
+}
+addEventListener('resize',resize);resize();
+
+/* ---------- 載入小狗圖片（沿用原檔） ---------- */
+const SP={},IMG={};let loaded=0;const total=META.sprites.length;
+META.sprites.forEach(s=>{SP[s.name]=s;const im=new Image();im.onload=()=>{loaded++};im.src=s.uri;IMG[s.name]=im});
+const BHF=1.7,PV=META.piv,VBW=META.vbw,VBH=META.vbh,D=Math.PI/180;
+const part=n=>{const s=SP[n];ctx.drawImage(IMG[n],s.x,s.y,s.w,s.h)};
+const THICK={bn:[1.55,1.12],bf:[2.0,1.5],fn:[1.2,1.12],ff:[2.7,2.0]};
+function leg(k,a,b){
+  const hp=PV[k+'_hip'],kp=PV[k+'_knee'],th=THICK[k]||[1,1];
+  const u=SP[k+'_up'],l=SP[k+'_lo'],ux=u.x+u.w/2,lx=l.x+l.w/2;
+  ctx.save();ctx.translate(hp[0],hp[1]);ctx.rotate(a*D);ctx.translate(-hp[0],-hp[1]);
+  ctx.save();ctx.translate(kp[0],kp[1]);ctx.rotate(b*D);
+  ctx.translate(lx-kp[0],0);ctx.scale(th[1],1);ctx.translate(-lx,-kp[1]);part(k+'_lo');ctx.restore();
+  ctx.save();ctx.translate(ux,hp[1]);ctx.scale(th[0],1);ctx.translate(-ux,-hp[1]);part(k+'_up');ctx.restore();
+  ctx.restore();
+}
+let ballAng=0;
+const BALL_COL=['#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#5e35b1','#d81b60','#00acc1'];
+function drawDog(pose,tailAng){
+  // 貓咪趴在彈力彩球上：跳起時眼睛放大、尾巴舉起，著地還原
+  const a=Math.min(1,Math.max(0,dogZ)/(HP*0.5)),cx=VBW/2,R=165,cy=VBH-R-4;
+  // 尾巴（畫在貓咪後面）
+  const bx=152,by=268;
+  const e0=[[95,300],[40,350],[50,480]],e1=[[70,200],[10,150],[56,40]];
+  const P=(i,k)=>e0[i][k]+(e1[i][k]-e0[i][k])*a;
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(const [w,c] of [[44,'#cfc6b8'],[36,'#f6f2ec']]){
+    ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(bx,by);
+    ctx.bezierCurveTo(P(0,0),P(0,1),P(1,0),P(1,1),P(2,0),P(2,1));ctx.stroke();
+  }
+  ctx.restore();
+  // 彈力球
+  ctx.save();ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.clip();
+  for(let i=0;i<8;i++){ctx.fillStyle=BALL_COL[i];ctx.beginPath();ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,R+4,ballAng+i*Math.PI/4,ballAng+(i+1)*Math.PI/4);ctx.closePath();ctx.fill()}
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,R*0.13,0,7);ctx.fill();
+  let g=ctx.createRadialGradient(cx-R*0.35,cy-R*0.45,R*0.05,cx,cy,R);
+  g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(0.35,'rgba(255,255,255,0)');g.addColorStop(0.75,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.38)');
+  ctx.fillStyle=g;ctx.fillRect(cx-R,cy-R,2*R,2*R);ctx.restore();
+  ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();
+  // 貓咪
+  part('cat');
+  // 眼睛：跳起時放大
+  if(a>0.02){
+    const k=1+0.5*a;
+    for(const [ex,ey] of META.eyes){
+      const r=19*k;
+      const gr=ctx.createRadialGradient(ex,ey,r*0.2,ex,ey,r);
+      gr.addColorStop(0,'#0a0a0a');gr.addColorStop(0.7,'#161210');gr.addColorStop(1,'#4a3b25');
+      ctx.fillStyle=gr;ctx.beginPath();ctx.arc(ex,ey,r,0,7);ctx.fill();
+      ctx.strokeStyle='rgba(30,22,12,.85)';ctx.lineWidth=2.5;ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.95)';ctx.beginPath();ctx.arc(ex+r*0.35,ey-r*0.38,r*0.2,0,7);ctx.fill();
+      ctx.beginPath();ctx.arc(ex-r*0.3,ey+r*0.35,r*0.09,0,7);ctx.fill();
+    }
+  }
+}
+
+/* ---------- 音效 ---------- */
+let AC=null,muted=false;
+function snd(f0,f1,d,type,vol){
+  if(muted)return;
+  try{
+    AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state==='suspended')AC.resume();
+    const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+    o.type=type||'square';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+d);
+    g.gain.setValueAtTime(vol||0.06,t);g.gain.exponentialRampToValueAtTime(0.001,t+d);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);
+  }catch(e){}
+}
+const hsh=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};
+const FONTF='"Arial Rounded MT Bold",system-ui,-apple-system,"Noto Sans TC",Arial,sans-serif';
+const LCOL=[['#ff4d6a','#a8233a'],['#ffa31f','#b3680a'],['#ffd21f','#a8820a'],['#3fe060','#1f8a3a'],['#3fa9ff','#1c6fb8'],['#b070ff','#6a35b8']];
+const CUBEC=[['#ff5d7a','#ffa0b4','#d02f55'],['#3d9bff','#8cc8ff','#1f68c8'],['#42d65a','#94f0a2','#1f9a3c']];
+const CONF=['#ff5d73','#ffd84a','#4fc3f7','#7bdc65','#ff9d4a','#c77dff'];
+const pad2=n=>(n<10?'0':'')+n;
+
+/* ---------- 時間模型 ----------
+   m = 整數秒（epoch 秒）。小狗在每個 m 的中間（m+0.5）躍過「m 對應的秒數字」。*/
+let cfg={mode:'clock',end:0,label:''};      // mode: clock / cd
+let staleWeekly=null;
+let viewClock=true;                             // 畫面目前顯示時鐘（倒數仍可在背景進行）
+try{
+  const sv=JSON.parse(localStorage.getItem('puppyClockCfg')||'null');
+  if(sv&&sv.days&&(sv.rung||Date.now()/1000>sv.end+600))sv.stale=true;
+  if(sv&&!sv.stale&&sv.mode==='cd'&&(sv.end>Date.now()/1000||(!sv.rung&&Date.now()/1000-sv.end<600)))cfg=sv;
+  if(sv&&sv.stale)staleWeekly=sv;
+}catch(e){}
+function info(m){                              // 回傳該秒的資料；倒數結束後回 null
+  if(cfg.mode==='clock'||viewClock){
+    const p=new Date((m+28800)*1000);          // 台北時間 UTC+8
+    const y=p.getUTCFullYear()-1911,mo=p.getUTCMonth()+1,d=p.getUTCDate(),h=p.getUTCHours(),mi=p.getUTCMinutes(),s=p.getUTCSeconds();
+    return {sec:s,line1:y+'年'+mo+'月'+d+'日',line2:pad2(h)+':'+pad2(mi)+':'+pad2(s),block:pad2(h)+':'+pad2(mi)};
+  }
+  const R=cfg.end-m;if(R<0)return null;
+  const s=R%60,mi=Math.floor(R/60)%60,h=Math.floor(R/3600)%24,dd=Math.floor(R/86400);
+  return {sec:s,line1:cfg.label,line2:(dd?dd+'天 ':'')+pad2(h)+':'+pad2(mi)+':'+pad2(s),block:(dd?dd+'天':'')+pad2(h)+':'+pad2(mi)};
+}
+
+/* ---------- 農曆 ---------- */
+const LF=(function(){try{return new Intl.DateTimeFormat('zh-TW-u-ca-chinese',{timeZone:'Asia/Taipei',year:'numeric',month:'numeric',day:'numeric'})}catch(e){return null}})();
+const MN={'正':1,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12,'冬':11,'臘':12};
+let lunarKey='',lunarTxt='';
+function lunarOf(m){
+  if(!LF)return '';
+  const key=Math.floor((m+28800)/86400);
+  if(key===lunarKey)return lunarTxt;
+  let t='';
+  try{
+    const ps=LF.formatToParts(new Date(m*1000)),g=n=>(ps.find(p=>p.type===n)||{}).value||'';
+    const ry=+g('relatedYear'),mo=g('month'),leap=mo.charAt(0)==='閏',mn=MN[mo.replace('閏','').replace('月','')]||mo.replace('月','');
+    const st='甲乙丙丁戊己庚辛壬癸',br='子丑寅卯辰巳午未申酉戌亥',i=((ry-4)%60+60)%60;
+    t='農曆'+st[i%10]+br[i%12]+'年'+(leap?'閏':'')+mn+'月'+g('day')+'日';
+  }catch(e){}
+  lunarKey=key;lunarTxt=t;return t;
+}
+/* ---------- 跳躍參數（皆以 U 為單位） ---------- */
+const TJ=0.7,POFF=0.15;                         // 滯空 0.7 秒，於每秒的 0.15 起跳
+let u,S,JD,HP,GR,VZ0,HB,XA;
+function params(){
+  u=U*0.324;                                     // 小狗高度
+  S=U*1.1;                                     // 相鄰兩個數字的間距（= 每秒地面移動距離）
+  JD=U*1.0;                                    // 一次跳躍水平前進距離（地面座標）
+  HP=1.15*u;                                     // 跳躍高度
+  GR=8*HP/(TJ*TJ);VZ0=GR*TJ/2;
+  HB=1.85*u;                                     // 方塊底部離地高度
+  XA=W*0.4;                                    // 跳到最高點時，小狗中心的 x
+}
+/* 小狗在地面座標的偏移（相對 k 號數字中心） */
+function dogRel(uu){return uu<TJ?(uu/TJ-0.5)*JD:JD/2+(uu-TJ)/(1-TJ)*(S-JD)}
+
+/* ---------- 狀態 ---------- */
+let T=Date.now()/1000,T0=Math.floor(T),clock=0,wp=0;
+let hits={};                                   // 方塊撞擊狀態 hits[m]
+let bump=null,bumpK=-1;                        // 當次跳躍是否撞到方塊
+let parts=[],stars=[],pops=[];
+let finished=false,finT=0,winAng=0,wx=0;
+let dogX=0,dogZ=0,dogVz=0,landT=0,lastK=-1;
+let pose={bn:[0,0],bf:[0,0],fn:[0,0],ff:[0,0]},tailAng=0,sx=1,sy=1,lean=0,bob=0,dogScaleW=1;
+
+function burst(x,y,n,color,power){
+  for(let i=0;i<n;i++){
+    const a=-Math.PI*(0.1+Math.random()*0.8),s=U*(0.3+Math.random()*0.9)*(power||1);
+    parts.push({x,y,vx:Math.cos(a)*s*(Math.random()<.5?-1:1)*0.7,vy:Math.sin(a)*s,l:0.5+Math.random()*0.4,ml:0.9,g:3,c:color,r:U*(0.006+Math.random()*0.008)});
+  }
+}
+function confetti(){
+  parts.push({x:Math.random()*W,y:-H*0.05-Math.random()*H*0.2,vx:(Math.random()-.5)*U*0.25,vy:Math.random()*U*0.25,
+    l:2.6+Math.random()*1.2,ml:2,g:0.7,c:CONF[Math.floor(Math.random()*CONF.length)],r:U*(0.008+Math.random()*0.008)});
+}
+const BARK_URI='data:audio/mpeg;base64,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';
+function celebrate(){
+  finished=true;finT=0;winAng=0;
+  for(let i=0;i<70;i++)confetti();
+}
+
+/* ---------- 手指摸小狗：開心轉圈、汪汪兩聲，然後繼續跳 ---------- */
+let happyLeft=0,backT=1,backX=0;
+function dogHit(x,y){
+  const h=u*BHF,w=u*BHF*VBW/VBH,pad=U*0.05,base=GY+U*0.012-dogZ;
+  return x>=dogX-w/2-pad&&x<=dogX+w/2+pad&&y>=base-h-pad&&y<=base+pad;
+}
+cv.addEventListener('pointerdown',e=>{
+  if(finished||happyLeft>0||loaded<total||!dogHit(e.clientX,e.clientY))return;
+  happyLeft=2.4;finT=0;winAng=0;backT=1;
+  for(let i=0;i<40;i++)confetti();
+  if(!muted){const a=new Audio(petURL);a.play().catch(()=>{})}
+});
+
+/* ---------- 更新 ---------- */
+function zOf(tt){                               // 垂直位置（只和時間有關，不受幀率影響）
+  if(bump){const d=tt-bump.t;return Math.max(0,bump.z+bump.v*d-0.5*GR*d*d)}
+  if(tt<0||tt>=TJ)return 0;
+  return VZ0*tt-0.5*GR*tt*tt;
+}
+let lastHr=Math.floor(Date.now()/3600000);
+function update(dt){
+  clock+=dt;T=Date.now()/1000;
+  {const hr=Math.floor(Date.now()/3600000);          // 每逢整點：貓咪像時間到一樣開心跳舞、叫兩聲
+   if(hr!==lastHr){lastHr=hr;
+     if(!finished&&happyLeft<=0&&loaded>=total){happyLeft=4;finT=0;winAng=0;backT=1;
+       for(let i=0;i<60;i++)confetti();
+       if(!muted){const a=new Audio(petURL);a.play().catch(()=>{})}}}}
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];p.l-=dt;if(p.l<=0){parts.splice(i,1);continue}
+    p.vy+=U*(p.g||3)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  }
+  for(let i=pops.length-1;i>=0;i--){pops[i].t+=dt;if(pops[i].t>(pops[i].life||0.9))pops.splice(i,1)}
+  for(let i=stars.length-1;i>=0;i--){stars[i].t+=dt;if(stars[i].t>1.2)stars.splice(i,1)}
+  if(loaded<total)return;
+
+  const mNow=Math.floor(T);
+  if(cfg.mode==='cd'&&!finished&&T>=cfg.end+0.88)celebrate();
+  if(cfg.mode==='clock'&&finished){finished=false}
+  if(cfg.mode==='cd'&&finished&&T<cfg.end)finished=false;
+
+  const sp=Math.min(1,0.9);
+  tailAng=Math.sin(clock*22)*18;lean=0;bob=0;sx=1;sy=1;
+
+  if(happyLeft>0){happyLeft-=dt;if(happyLeft<=0){happyLeft=0;winAng=0;backT=0;backX=dogX}}
+  if(finished||happyLeft>0){                     // 倒數結束或被手指摸到：小狗在中央跳舞（沿用原檔勝利動作）
+    finT+=dt;winAng+=dt*3.4;
+    const k=Math.min(1,finT/0.6),cs=Math.cos(winAng)*k;
+    dogX+=(W/2-dogX)*Math.min(1,dt*6);
+    dogScaleW=1;ballAng=(ballAng+dt*6)%(Math.PI*2);
+    wp+=dt*15;
+    const c=wp,c2=wp+Math.PI,sw=(cc,A,B)=>[A*Math.sin(cc),B*Math.max(0,-Math.cos(cc))];
+    pose={fn:sw(c,30,40),bf:sw(c,26,34),ff:sw(c2,30,40),bn:sw(c2,26,34)};
+    const target=Math.abs(Math.sin(finT*8))*u*0.14;
+    dogZ+=(target-dogZ)*Math.min(1,dt*18);
+    sy=1+Math.cos(2*wp)*0.04;sx=1/sy;lean=Math.sin(finT*9)*12;
+    if(Math.random()<0.4)confetti();
+    if(finT>2&&Math.floor(finT*10)%40===0&&Math.random()<0.2)snd(880,1320,0.15,'triangle',0.05);
+    return;
+  }
+
+  /* 小狗位置（由時間決定）：每秒一個週期 */
+  const tt0=T-POFF,k=Math.floor(tt0),uu=tt0-k;
+  const jumping=uu<TJ;
+  dogScaleW=1;ballAng=((k%8)+Math.min(1,uu/TJ))*0.9;       // 每跳一次球轉一點
+  if(k!==lastK){lastK=k;bump=null;bumpK=k}
+  dogX=XA;                                          // 原地上下彈跳，不左右移動   // 化簡：相對 k 號數字的位置
+  if(backT<0.4){backT+=dt;dogX=backX+(dogX-backX)*Math.min(1,backT/0.4)}
+  // 上式 = XA + S*(k+0.5-T) + dogRel(uu)  （POFF 兩項互相抵銷，保留以便閱讀）
+  const dtt=uu;                                  // 起跳後經過的秒數
+  dogZ=zOf(dtt);
+  dogVz=bump?(bump.v-GR*(dtt-bump.t)):(jumping?VZ0-GR*dtt:0);
+
+  /* 方塊碰撞 */
+  if(!bump&&jumping&&dogVz>0){
+    for(let m=k-1;m<=k+2;m++){
+      const inf=info(m);if(!inf||inf.sec!==0)continue;
+      const h=hits[m]||(hits[m]={hit:0,t:0});if(h.hit)continue;
+      const g=cubeGeom(m,inf.block);
+      const hx0=dogX-0.4*u,hx1=dogX+0.4*u;
+      if(hx1>g.x&&hx0<g.x+g.w&&dogZ+1.62*u>=HB){
+        h.hit=1;h.t=0;
+        bump={t:dtt,z:dogZ,v:-0.25*u};
+        const cy=GY-HB-g.h;
+        stars.push({wx:g.x+g.w/2,y0:cy,t:0});
+        burst(g.x+g.w/2,cy+g.h,16,'#ffd84a',1.2);
+        snd(880,1320,0.18,'triangle',0.08);setTimeout(()=>snd(1320,1760,0.22,'triangle',0.07),120);
+        break;
+      }
+    }
+  }
+  for(const key in hits){const h=hits[key];if(h.hit)h.t+=dt;if(+key<mNow-4)delete hits[key]}
+
+  /* 姿勢 */
+  if(dogZ<=0.5&&!bump||(!jumping&&dogZ<=0.5)){
+    wp+=dt*9;
+    const c=wp,c2=wp+Math.PI,sw=(cc,A,B)=>[A*Math.sin(cc),B*Math.max(0,-Math.cos(cc))];
+    pose={fn:sw(c,30,40),bf:sw(c,26,34),ff:sw(c2,30,40),bn:sw(c2,26,34)};
+    bob=Math.abs(Math.sin(c))*U*0.006;sy=1+Math.cos(2*c)*0.02;sx=1/sy;lean=0;
+    if(uu>=TJ&&uu<TJ+0.1){const q=1-(uu-TJ)/0.1;sy*=1-0.16*q;sx*=1+0.09*q}
+  }else{
+    const ph=Math.max(-1,Math.min(1,-dogVz/VZ0));
+    const t=(ph+1)/2,s=Math.sin(Math.PI*t),lerp=(a,b,t)=>a+(b-a)*t;
+    sy=1+0.05*(1-Math.abs(ph));sx=1-0.03*(1-Math.abs(ph));
+    lean=0;tailAng=0;
+    pose={fn:[-30*s,40*s*(1-0.5*t)],ff:[-24*s-4,36*s*(1-0.4*t)],bn:[lerp(36,6,t),34*s],bf:[lerp(30,4,t),30*s]};
+  }
+}
+
+/* ---------- 方塊幾何 ---------- */
+function cubeGeom(m,text){
+  const c=XA+S*(m+0.5-T);                         // 該秒數字中心 x
+  ctx.font='bold '+(U*0.095)+'px '+FONTF;
+  const w=Math.max(U*0.34,ctx.measureText(text).width+U*0.1),h=U*0.18;
+  return {x:c-w/2,w:w,h:h,cx:c};
+}
+
+/* ---------- 繪製 ---------- */
+function outlineText(t,x,y,size,fill,stroke,align){
+  ctx.font='bold '+size+'px '+FONTF;
+  ctx.textAlign=align||'center';ctx.textBaseline='middle';
+  ctx.lineJoin='round';ctx.lineWidth=size*0.16;ctx.strokeStyle=stroke||'#2f6f3a';
+  ctx.strokeText(t,x,y);ctx.fillStyle=fill||'#fff';ctx.fillText(t,x,y);
+}
+function drawSky(){
+  const dist=(T-T0)*S;
+  const g=ctx.createLinearGradient(0,0,0,GY);
+  g.addColorStop(0,'#38a9ff');g.addColorStop(0.5,'#8fdcff');g.addColorStop(1,'#f0fcff');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,GY+H*0.2);
+  {const rc=['#e0141e','#f26a00','#f5c400','#22a02a','#0d8be0','#2f3fc4','#8a1fb5'],R=U*0.56,bw=U*0.04,cxr=W*0.5,cyr=GY+H*0.01;
+   ctx.globalAlpha=0.88;ctx.lineWidth=bw+1;
+   rc.forEach((c,i)=>{ctx.strokeStyle=c;ctx.beginPath();ctx.arc(cxr,cyr,R-i*bw,Math.PI,0);ctx.stroke()});
+   ctx.globalAlpha=1}
+  const span=W+U*0.8;
+  ctx.fillStyle='rgba(255,255,255,.95)';
+  for(let i=0;i<5;i++){
+    const w=U*(0.3+hsh(i)*0.2),h=w*0.28;
+    let x=((i*span/5+hsh(i+9)*80-dist*0.035-clock*4)%span+span)%span-U*0.4;
+    const y=H*(0.25+hsh(i+4)*0.2);
+    ctx.beginPath();ctx.ellipse(x+w/2,y,w/2,h/2,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(x+w*0.32,y-h*0.25,h*0.62,0,7);ctx.fill();
+    ctx.beginPath();ctx.arc(x+w*0.6,y-h*0.2,h*0.5,0,7);ctx.fill();
+  }
+}
+function hill(color,base,amp,freq,speed,ph,dist){
+  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(0,GY+H*0.2);
+  for(let x=0;x<=W+10;x+=10){
+    const t=(x+dist*speed)*freq+ph;
+    ctx.lineTo(x,base-amp*(0.5+0.5*Math.sin(t))-amp*0.3*Math.sin(t*2.3+1.3));
+  }
+  ctx.lineTo(W+10,GY+H*0.2);ctx.closePath();ctx.fill();
+}
+function drawButterflies(dist){
+  const bc=['#ff6fa5','#ffd23f','#c18bff','#5fc3ff','#ff8a3d'];
+  for(let i=0;i<5;i++){
+    const sp=18+hsh(i)*14,x=(((i*W/5+hsh(i+3)*90+clock*sp-dist*0.12)%(W+140))+(W+140))%(W+140)-70;
+    const y=GY-U*(0.3+0.5*hsh(i+7))+Math.sin(clock*2.2+i*2)*U*0.03+Math.sin(clock*0.7+i)*U*0.03;
+    const fl=Math.abs(Math.sin(clock*11+i*1.7)),r=U*0.03;
+    ctx.fillStyle=bc[i];
+    ctx.beginPath();ctx.ellipse(x-r*0.55*fl,y-r*0.3,r*0.7*fl+1,r*0.9,-0.4,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(x+r*0.55*fl,y-r*0.3,r*0.7*fl+1,r*0.9,0.4,0,7);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.55)';
+    ctx.beginPath();ctx.ellipse(x-r*0.45*fl,y+r*0.35,r*0.45*fl+1,r*0.55,0.5,0,7);ctx.fill();
+    ctx.beginPath();ctx.ellipse(x+r*0.45*fl,y+r*0.35,r*0.45*fl+1,r*0.55,-0.5,0,7);ctx.fill();
+    ctx.fillStyle='#4a3a6a';ctx.fillRect(x-1,y-r*0.6,2,r*1.4);
+  }
+}
+function drawGround(dist){
+  hill('#c4f58f',GY-H*0.035,U*0.16,3.2/U,0.15,0.5,dist);
+  hill('#9cec6a',GY-H*0.008,U*0.1,4.6/U,0.32,2.0,dist);
+  const g=ctx.createLinearGradient(0,GY-H*0.05,0,H);
+  g.addColorStop(0,'#94ea4a');g.addColorStop(0.5,'#6edb34');g.addColorStop(1,'#52c224');
+  ctx.fillStyle=g;ctx.fillRect(0,GY,W,H-GY);
+  ctx.fillStyle='#c2ff78';ctx.fillRect(0,GY-Math.max(1,U*0.006),W,Math.max(3,U*0.012));
+  const cell=U*0.1,i0=Math.floor(dist/cell)-2,i1=Math.ceil((dist+W)/cell)+2;
+  const cols=['#2fa81e','#8cf05a','#3cc02a','#c2ff78'],bh=H-GY;
+  ctx.lineWidth=Math.max(1.5,U*0.008);ctx.lineCap='round';
+  for(let r=0;r<4;r++)for(let i=i0;i<=i1;i++){
+    const kk=i*7+r*131,a=hsh(kk),b=hsh(kk+1.7),c=hsh(kk+3.3);
+    const x=i*cell+a*cell-dist,y=GY+((r+b)/4)*bh*0.93+bh*0.04,hh=U*(0.02+((y-GY)/bh)*0.05);
+    ctx.strokeStyle=cols[Math.floor(c*4)];ctx.beginPath();
+    ctx.moveTo(x,y);ctx.quadraticCurveTo(x+(c-.5)*5,y-hh*.5,x+(a-.5)*9,y-hh);
+    ctx.moveTo(x+3,y);ctx.quadraticCurveTo(x+4,y-hh*.4,x+(b-.5)*8+4,y-hh*.8);ctx.stroke();
+  }
+  const fc=['#ff6fa5','#ffd23f','#ffffff','#ff8a3d','#c18bff','#5fc3ff','#ff5d5d'];
+  for(let i=Math.floor(i0/2);i<=Math.ceil(i1/2);i++){
+    if(hsh(i*3.1+99)<0.45)continue;
+    const x=i*cell*2+hsh(i)*cell-dist,y=GY+bh*(0.12+hsh(i+5)*0.7),r=U*0.014;
+    ctx.fillStyle=fc[Math.floor(hsh(i+8)*7)];
+    for(let p=0;p<5;p++){const a=p*Math.PI*0.4;ctx.beginPath();ctx.arc(x+Math.cos(a)*r,y+Math.sin(a)*r*0.7,r*0.7,0,7);ctx.fill()}
+    ctx.fillStyle='#f6c200';ctx.beginPath();ctx.arc(x,y,r*0.6,0,7);ctx.fill();
+  }
+}
+/* 3D 數字（沿用原檔 3D 英文字母的畫法） */
+function numSprite(txt){
+  if(sprCache[txt])return sprCache[txt];
+  const fs=U*0.24,dep=fs*0.14,pad=Math.ceil(fs*0.1),L=9,gap=fs*0.1;
+  ctx.font='bold '+fs+'px '+FONTF;
+  const cw0=Array.from(txt).map(c=>ctx.measureText(c).width);
+  const w=cw0.reduce((a,b)=>a+b,0)+gap*(txt.length-1);
+  const cw=Math.ceil(w+dep+pad*2),by=Math.ceil(pad+dep+fs*0.78),ch=Math.ceil(by+fs*0.28+pad);
+  const c0=document.createElement('canvas');c0.width=Math.ceil(cw*dpr);c0.height=Math.ceil(ch*dpr);
+  const c=c0.getContext('2d');c.scale(dpr,dpr);
+  c.font='bold '+fs+'px '+FONTF;c.textAlign='left';c.textBaseline='alphabetic';c.lineJoin='round';
+  let x=pad;const ci=+txt%6;
+  Array.from(txt).forEach((chr,i)=>{
+    const col=LCOL[(i+ci)%LCOL.length];
+    c.lineWidth=fs*0.06;c.fillStyle=col[1];c.strokeStyle=col[1];
+    for(let d=L;d>=1;d--){const o=dep*d/L;c.fillText(chr,x+o,by-o);c.strokeText(chr,x+o,by-o)}
+    c.lineWidth=fs*0.08;c.strokeStyle='#ffffff';c.strokeText(chr,x,by);
+    c.fillStyle=col[0];c.fillText(chr,x,by);
+    x+=cw0[i]+gap;
+  });
+  return sprCache[txt]={cv:c0,w:w,cw:cw,ch:ch,by:by,pad:pad,fs:fs};
+}
+function drawNum(m,sec){
+  const sp=numSprite(String(sec)),cx=XA+S*(m+0.5-T),x=cx-sp.w/2;
+  if(x>W+U*0.3||x+sp.w<-U*0.3)return;
+  ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(cx+sp.fs*0.07,GY+U*0.008,sp.w*0.6,U*0.02,0,0,7);ctx.fill();
+  ctx.drawImage(sp.cv,Math.round((x-sp.pad)*dpr)/dpr,Math.round((GY-sp.by)*dpr)/dpr,sp.cw,sp.ch);
+}
+function drawStar(x,y,r,rot){
+  ctx.beginPath();
+  for(let i=0;i<10;i++){const a=rot+i*Math.PI/5-Math.PI/2,rr=i%2?r*0.45:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}
+  ctx.closePath();ctx.fillStyle='#ffd400';ctx.fill();
+  ctx.lineJoin='round';ctx.lineWidth=Math.max(1,r*0.14);ctx.strokeStyle='#e08a00';ctx.stroke();
+}
+/* 3D 立方盒子（顯示「時:分」，被小狗頂到會變金色並彈起） */
+function drawCube(m,text){
+  const g=cubeGeom(m,text),w=g.w,h=g.h,d=h*0.28,h0=hits[m]||{hit:0,t:0};
+  if(g.x>W+U||g.x+w<-U)return;
+  let yo=0;
+  if(h0.hit){yo=-U*0.1*Math.sin(Math.PI*Math.min(1,h0.t/0.5))}
+  const x=Math.round(g.x*dpr)/dpr,top=Math.round((GY-HB-h+yo)*dpr)/dpr;
+  let col=CUBEC[((m%3)+3)%3];
+  if(h0.hit)col=['#ffd84a','#ffe98a','#c99a00'];
+  ctx.fillStyle='rgba(0,0,0,.12)';ctx.beginPath();ctx.ellipse(g.cx+d/2,GY+U*0.01,w*0.5,U*0.016,0,0,7);ctx.fill();
+  ctx.lineJoin='round';ctx.lineWidth=Math.max(1.5,U*0.008);ctx.strokeStyle='rgba(0,0,0,.35)';
+  ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x+d,top-d);ctx.lineTo(x+w+d,top-d);ctx.lineTo(x+w,top);ctx.closePath();
+  ctx.fillStyle=col[1];ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x+w,top);ctx.lineTo(x+w+d,top-d);ctx.lineTo(x+w+d,top+h-d);ctx.lineTo(x+w,top+h);ctx.closePath();
+  ctx.fillStyle=col[2];ctx.fill();ctx.stroke();
+  ctx.fillStyle=col[0];ctx.fillRect(x,top,w,h);ctx.strokeRect(x,top,w,h);
+  outlineText(text,x+w/2,top+h/2+U*0.005,U*0.095,'#ffffff','#1f3a5f');
+}
+function drawPuppy(){
+  if(loaded<total)return;
+  const gyD=GY+U*0.012,sc=u*BHF/VBH;
+  const hAir=Math.min(1,Math.max(0,dogZ)/(HP*1.2));
+  ctx.fillStyle='rgba(0,0,0,'+(0.24-0.12*hAir)+')';
+  ctx.beginPath();ctx.ellipse(dogX,gyD+U*0.008,u*1.45*(1-0.3*hAir)/2*1.1,U*0.02,0,0,7);ctx.fill();
+  ctx.save();
+  ctx.translate(dogX,gyD-(dogZ+bob));
+  ctx.scale(sc*sx*dogScaleW,sc*sy);ctx.rotate(lean*D);
+  ctx.translate(-VBW/2,-VBH);
+  drawDog(pose,tailAng);
+  ctx.restore();
+}
+function fitText(str,cx,cy,maxW,size,fill,stroke){        // 固定欄寬的時間字（避免數字跳動）
+  const cell=ch=>/[0-9]/.test(ch)?0.62:ch===':'?0.34:ch===' '?0.3:1.02;
+  let tw=0;for(const ch of str)tw+=cell(ch)*size;
+  if(tw>maxW){size*=maxW/tw;tw=maxW}
+  let x=cx-tw/2;
+  ctx.font='bold '+size+'px '+FONTF;ctx.textBaseline='middle';ctx.textAlign='center';
+  ctx.lineJoin='round';ctx.lineWidth=size*0.14;
+  for(const ch of str){
+    const w=cell(ch)*size;
+    ctx.strokeStyle=stroke;ctx.strokeText(ch,x+w/2,cy);ctx.fillStyle=fill;ctx.fillText(ch,x+w/2,cy);x+=w;
+  }
+}
+function drawTop(){
+  const m=Math.floor(T),inf=info(m)||info(cfg.end)||{line1:cfg.label,line2:'00:00:00'};
+  const l1=inf.line1;
+  let fs1=U*0.095;ctx.font='bold '+fs1+'px '+FONTF;
+  const w1=ctx.measureText(l1).width;if(w1>W*0.82)fs1*=W*0.82/w1;
+  outlineText(l1,W/2,H*0.155,fs1,'#fff','#2f6f3a');
+  fitText(inf.line2,W/2,H*0.155+U*0.2,W*0.94,U*0.21,'#fff','#2f6f3a');
+  if(cfg.mode==='clock'||viewClock)outlineText(lunarOf(m),W/2,H*0.155+U*0.37,U*0.075,'#fff7c2','#2f6f3a');
+  if(cfg.mode==='cd'&&!viewClock&&!finished)outlineText('倒數計時中',W/2,H*0.155+U*0.37,U*0.06,'#fff7c2','#2f6f3a');
+  if(finished){
+    const a=0.8+0.2*Math.sin(clock*6);ctx.globalAlpha=a;
+    outlineText('🎉 時間到！',W/2,H*0.35,U*0.14,'#ffe14a','#b25a00');ctx.globalAlpha=1;
+  }
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const dist=(T-T0)*S;
+  drawSky();drawGround(dist);drawButterflies(dist);
+  if(loaded>=total){
+    const mNow=Math.floor(T);
+    for(let m=mNow-2;m<=mNow+3;m++){
+      const inf=info(m);if(!inf)continue;
+      drawNum(m,inf.sec);
+      if(inf.sec===0)drawCube(m,inf.block);
+    }
+  }
+  drawPuppy();
+  for(const st of stars){
+    const p=st.t/1.2,e=1-(1-p)*(1-p),x=st.wx,y=st.y0-U*(0.06+0.3*e),r=U*0.07*(p<0.15?p/0.15:1);
+    ctx.globalAlpha=p>0.7?Math.max(0,(1-p)/0.3):1;drawStar(x,y,r,st.t*6);ctx.globalAlpha=1;
+  }
+  for(const p of parts){
+    ctx.globalAlpha=Math.max(0,Math.min(1,p.l/0.4));
+    ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  drawTop();
+  if(loaded<total)outlineText('載入中…',W/2,H*0.45,U*0.1);
+}
+
+/* ---------- 迴圈 ---------- */
+params();addEventListener('resize',params);
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.1,Math.max(0,(now-last)/1000));last=now;
+  update(dt);draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- 全螢幕 / 音樂按鈕 ---------- */
+let fsTried=false;
+function enterFS(){
+  try{
+    const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(rq&&!document.fullscreenElement&&!document.webkitFullscreenElement){
+      Promise.resolve(rq.call(el)).then(()=>{
+        if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('portrait').catch(()=>{});
+      }).catch(()=>{});
+    }
+  }catch(e){}
+}
+function toggleFS(){
+  try{
+    if(document.fullscreenElement||document.webkitFullscreenElement){
+      (document.exitFullscreen||document.webkitExitFullscreen).call(document);
+      if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();
+    }else enterFS();
+  }catch(e){}
+}
+const $=id=>document.getElementById(id);
+$('fs').addEventListener('click',e=>{e.stopPropagation();fsOff=!!(document.fullscreenElement||document.webkitFullscreenElement);toggleFS()});
+let fsOff=false;
+['pointerup','touchend','click','keydown'].forEach(ev=>addEventListener(ev,e=>{
+  if(!fsOff&&!(e.target&&e.target.id==='fs'))enterFS();
+  syncKeepAlive();
+  const a=$('alarm-audio');if(ringing&&!muted&&a.paused)a.play().catch(()=>{});
+},{capture:true}));
+enterFS();
+function refreshSnd(){$('snd').textContent=muted?'🔇':'🔊'}
+$('snd').addEventListener('click',e=>{e.stopPropagation();muted=!muted;refreshSnd();
+  ['alarm-audio','cd-audio'].forEach(id=>$(id).muted=muted);armNative()});
+
+/* ---------- 地平線下的設定面板 ---------- */
+const tp=new Date(Date.now()+28800000);
+const nowROC=tp.getUTCFullYear()-1911;
+function fill(sel,from,to,fmt,val){
+  const el=$(sel);el.innerHTML='';
+  for(let i=from;i<=to;i++){const o=document.createElement('option');o.value=i;o.textContent=fmt?fmt(i):i;el.appendChild(o)}
+  if(val!==undefined)el.value=val;
+}
+fill('tY',nowROC,nowROC+30,i=>i+'年',nowROC);
+fill('tMo',1,12,i=>i+'月',tp.getUTCMonth()+1);
+function fillDays(){
+  const y=+$('tY').value+1911,mo=+$('tMo').value,n=new Date(Date.UTC(y,mo,0)).getUTCDate(),cur=+$('tD').value||tp.getUTCDate();
+  fill('tD',1,n,i=>i+'日',Math.min(cur,n));
+}
+fillDays();
+fill('tH',0,23,i=>pad2(i)+'時',(tp.getUTCHours()+1)%24);fill('tMi',0,59,i=>pad2(i)+'分',0);fill('tS',0,59,i=>pad2(i)+'秒',0);
+fill('dH',0,99,i=>i+' 時',0);fill('dMi',0,59,i=>pad2(i)+' 分',0);fill('dS',0,59,i=>pad2(i)+' 秒',0);
+$('tY').onchange=$('tMo').onchange=fillDays;
+let selMode='clock';
+const cdTab=()=>cfg.kind||(cfg.days||String(cfg.label).startsWith('至')?'target':'dur');
+function updateOk(){
+  const running=cfg.mode==='cd';
+  $('ok').textContent=viewClock&&running?'取消倒數':'確定';
+  if(viewClock&&running)setNote('⏳ 倒數仍在進行中',false);
+}
+function showMode(m){
+  selMode=m;
+  if(viewClock!==(m==='clock')){viewClock=m==='clock';hits={};bump=null}
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+  $('rowT').classList.toggle('show',m==='target');$('rowW').classList.toggle('show',m==='target');$('rowD').classList.toggle('show',m==='dur');
+  setNote(m==='dur'?'選擇要倒數多久':'',false);
+  updateOk();
+}
+/* ---------- 星期（每週重複），與日期二選一 ---------- */
+const WD='日一二三四五六';
+let dayMask=0,dateChosen=false;
+function paintDays(){
+  document.querySelectorAll('#rowW button').forEach((b,i)=>{b.classList.toggle('on',!!(dayMask>>i&1));b.setAttribute('aria-pressed',!!(dayMask>>i&1))});
+  $('rowT').classList.toggle('dim',dayMask>0);$('rowW').classList.toggle('dim',!dayMask&&dateChosen);
+}
+[...WD].forEach((d,i)=>{
+  const b=document.createElement('button');b.type='button';b.innerHTML='星期<b>'+d+'</b>';
+  b.onclick=()=>{dayMask^=1<<i;dateChosen=false;paintDays()};
+  $('rowW').appendChild(b);
+});
+['tY','tMo','tD'].forEach(id=>['focus','change'].forEach(ev=>$(id).addEventListener(ev,()=>{dayMask=0;dateChosen=true;paintDays()})));
+// 下一個符合所選星期的台北時間（秒）
+function nextWeekly(mask,tod,after){
+  const day=Math.floor((after+28800)/86400);
+  for(let i=0;i<=7;i++){
+    const t=(day+i)*86400+tod-28800;
+    if(t>after&&mask>>((day+i+4)%7)&1)return t;
+  }
+}
+function weeklyCfg(mask,tod){
+  const names=[...WD].filter((d,i)=>mask>>i&1).join('、');
+  return {mode:'cd',days:mask,tod:tod,end:nextWeekly(mask,tod,Date.now()/1000+1),
+    label:(mask===127?'每天':'每週'+names)+' '+pad2(Math.floor(tod/3600))+':'+pad2(Math.floor(tod/60)%60)+':'+pad2(tod%60)};
+}
+let noteTm=0;
+function setNote(t,err){if(!err)t='';$('note').style.display=t?'block':'none';clearTimeout(noteTm);if(t)noteTm=setTimeout(()=>{$('note').style.display='none'},3000);$('note').textContent=t;fitGY();$('note').className=err?'err':''}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>showMode(b.dataset.m)));
+function setCfg(c){
+  cfg=c;hits={};finished=false;bump=null;
+  saveCfg();
+  if(c.mode==='cd')armNative();
+  updateOk();
+  if(ringing){ringing=false;$('alarm-audio').pause();$('alarm-audio').removeAttribute('src');$('stopbar').style.display='none'}
+  syncKeepAlive();
+}
+function saveCfg(){try{localStorage.setItem('puppyClockCfg',JSON.stringify(cfg))}catch(e){}}
+$('ok').addEventListener('click',()=>{
+  const now=Date.now()/1000;
+  if(selMode!=='clock'&&cfg.mode==='cd'&&(cfg.rung||finished||now>=cfg.end)){cancelNative();stopRing();return}
+  if(selMode==='clock'){cancelNative();setCfg({mode:'clock',end:0,label:''});setNote('',false);return}
+  if(selMode==='target'){
+    const y=+$('tY').value,mo=+$('tMo').value,d=+$('tD').value,h=+$('tH').value,mi=+$('tMi').value,s=+$('tS').value;
+    if(dayMask){setCfg(weeklyCfg(dayMask,h*3600+mi*60+s));setNote('每週倒數開始！',false);return}
+    const end=Math.round(Date.UTC(y+1911,mo-1,d,h,mi,s)/1000-28800);
+    if(end<=now){setNote('請選擇「未來」的日期時間',true);return}
+    setCfg({mode:'cd',end:end,label:'至 '+y+'年'+mo+'月'+d+'日 '+pad2(h)+':'+pad2(mi)+':'+pad2(s)});
+    setNote('倒數開始！',false);return;
+  }
+  const dur=(+$('dH').value)*3600+(+$('dMi').value)*60+(+$('dS').value);
+  if(dur<=0){setNote('請設定大於 0 的倒數時間',true);return}
+  setCfg({mode:'cd',end:Math.floor(now)+dur,label:'倒數 '+$('dH').value+' 時 '+$('dMi').value+' 分 '+$('dS').value+' 秒',dur:dur});
+  setNote('倒數開始！',false);
+});
+showMode('clock');
+
+/* ---------- 鈴聲、最後 3 秒提示、螢幕關閉仍響鈴 ---------- */
+const SOUNDS=[['bark','🐱','貓咪叫聲'],['bell','🔔','清脆鈴聲'],['beep','📟','數位嗶嗶聲'],['melody','🎵','音樂盒旋律'],['alert','🚨','緊急警報'],['gentle','🌅','柔和漸強']];
+const PATTERNS={
+  bell:  {type:'sine',  every:1.1,  notes:[[880,.18,0],[1100,.18,.22],[1320,.3,.45]]},
+  beep:  {type:'square',every:0.7,  notes:[[1000,.07,0],[1000,.07,.13]]},
+  melody:{type:'sine',  every:2.0,  notes:[523,659,784,1047,784,659,523].map((f,i)=>[f,.16,i*.16])},
+  alert: {type:'saw',   every:0.55, notes:[[1500,.1,0],[800,.1,.14]]},
+  gentle:{type:'sine',  every:1.8,  notes:[[440,.35,0],[550,.35,.4],[660,.4,.8]]},
+};
+const RATE=22050,urls={};
+function wavURL(data){
+  const v=new DataView(new ArrayBuffer(44+data.length*2));
+  const str=(o,x)=>[...x].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  str(0,'RIFF');v.setUint32(4,36+data.length*2,true);str(8,'WAVEfmt ');
+  v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,RATE,true);v.setUint32(28,RATE*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+  str(36,'data');v.setUint32(40,data.length*2,true);
+  data.forEach((x,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,x))*32767,true));
+  return URL.createObjectURL(new Blob([v.buffer],{type:'audio/wav'}));
+}
+function toneURL(id){
+  if(urls[id])return urls[id];
+  const p=PATTERNS[id],reps=Math.ceil(8/p.every),d=new Float32Array(Math.round(RATE*p.every*reps));
+  for(let k=0;k<reps;k++)p.notes.forEach(([f,len,at])=>{
+    const st=Math.round((k*p.every+at)*RATE),n=Math.round(len*RATE);
+    for(let i=0;i<n&&st+i<d.length;i++){
+      const ph=(f*i/RATE)%1,w=p.type==='sine'?Math.sin(2*Math.PI*ph):p.type==='square'?(ph<.5?.7:-.7):(2*ph-1)*.8;
+      d[st+i]+=w*0.95*Math.min(1,i/(RATE*.01),(n-i)/(RATE*.02));
+    }
+  });
+  return urls[id]=wavURL(d);
+}
+// 貓叫聲：使用上傳的錄音，每 0.9 秒一次，越叫越大聲
+let barkURL=BARK_URI,petURL=BARK_URI;
+(async()=>{
+  const bin=atob(BARK_URI.split(',')[1]),a=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  const buf=await new OfflineAudioContext(1,1,RATE).decodeAudioData(a.buffer);
+  const src=buf.getChannelData(0),d=new Float32Array(Math.round(RATE*8.1));
+  for(let i=0;i<9;i++){const at=Math.round(i*.9*RATE),g=1.0+0.15*i/8;
+    for(let j=0;j<src.length&&at+j<d.length;j++)d[at+j]+=Math.max(-1,Math.min(1,src[j]*g))}
+  barkURL=wavURL(d);
+  const two=new Float32Array(src.length+Math.round(RATE*0.8));
+  [0,Math.round(RATE*0.8)].forEach(at=>{for(let j=0;j<src.length;j++)two[at+j]+=Math.max(-1,Math.min(1,src[j]*1.0))});
+  petURL=wavURL(two);
+})().catch(()=>{});
+const MUTE_URI='data:audio/mpeg;base64,SUQzBAAAAAAANFRDT04AAAAHAAADQmx1ZXMAVFNTRQAAAA8AAANMYXZmNjAuMTYuMTAwAAAAAAAAAAAAAAD/83DAAAAAAAAAAAAASW5mbwAAAA8AAAGBAACd2wADBgkLDhETFRgaHSAiJCcqLC8yNDY5PD5BREVIS01QU1VXWl1fYmVnaWxvcXR2eHt+gIOGiIqNkJKVmJqcn6Kkp6mrrrGztrm7vcDDxcjLzc/S1Nfa3N7h5Obp7O7w8/b4+/4AAAAATGF2YzYwLjMxAAAAAAAAAAAAAAAAJAKsAAAAAAAAndutcThBAAAAAAAAAAAAAAAAAP/zQMQAAAADSAAAAABMQU1FMy4xMDBVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxFsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80DEpAAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsSjAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxKMAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+function silentKeepURL(){return MUTE_URI}
+function last3URL(){
+  if(!urls.cd){const d=new Float32Array(RATE*3),n=Math.round(RATE*.3);
+    for(let k=0;k<3;k++)for(let i=0;i<n;i++)d[k*RATE+i]=((2200*i/RATE)%1<.5?1:-1)*Math.min(1,i/(RATE*.005),(n-i)/(RATE*.01));
+    urls.cd=wavURL(d)}
+  return urls.cd;
+}
+
+let ring={sound:'bark',dur:3600},customURL=null,customBlob=null,customName='';
+try{Object.assign(ring,JSON.parse(localStorage.getItem('puppyClockRing')||'{}'))}catch(e){}
+function db(mode,fn){
+  return new Promise((ok,no)=>{
+    const q=indexedDB.open('puppy-clock-audio',1);
+    q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>no(q.error);
+    q.onsuccess=()=>{const t=q.result.transaction('f',mode),r=fn(t.objectStore('f'));
+      t.oncomplete=()=>{q.result.close();ok(r.result)};t.onerror=()=>no(t.error)};
+  });
+}
+function setCustom(blob,name){customBlob=blob;customName=name;if(customURL)URL.revokeObjectURL(customURL);customURL=URL.createObjectURL(blob)}
+db('readonly',s=>s.get('ring')).then(r=>{if(r){setCustom(r.blob,r.name)}}).catch(()=>{});
+const ringURL=id=>id==='custom'&&customURL?customURL:(!PATTERNS[id]?barkURL:toneURL(id));
+
+let ringing=false,stopAt=0;
+/* ---------- APK：Android 系統鬧鐘＋原生播放服務（不靠網頁發聲） ---------- */
+const PA=(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform())?Capacitor.Plugins.PuppyAlarm:null;
+const NATIVE=!!PA;
+let armed=false,armQueue=Promise.resolve();
+function cancelNative(){
+  armed=false;if(!PA)return;
+  armQueue=armQueue.then(()=>PA.cancel()).catch(()=>{});
+}
+const toB64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
+function armNative(){
+  if(!PA)return;
+  if(muted){cancelNative();return}
+  armQueue=armQueue.then(async()=>{
+    if(cfg.mode!=='cd'||cfg.rung||cfg.end<=Date.now()/1000)return;
+    if(ring.sound==='custom'){
+      if(!customBlob){const r=await db('readonly',s=>s.get('ring'));if(r)setCustom(r.blob,r.name)}
+      if(customBlob)await PA.saveSound({data:await toB64(customBlob)});
+    }
+    await PA.schedule({end:String(Math.round(cfg.end*1000)),sound:ring.sound,seconds:Math.min(600,ring.dur),days:cfg.days||0,dur:cfg.dur||0});
+    armed=true;
+    const p=new Date((cfg.end+28800)*1000);
+    setNote('✅ 系統鬧鐘已設定：'+pad2(p.getUTCHours())+':'+pad2(p.getUTCMinutes())+':'+pad2(p.getUTCSeconds()),false);
+  }).catch(e=>{armed=false;setNote('系統鬧鐘設定失敗：'+(e&&e.message||e),true)});
+}
+// 原生服務沒有在響時，才由網頁發聲（備援）
+function ringFallback(){
+  if(!PA){playAlarm();return}
+  PA.status().then(st=>{if(ringing&&!st.ringing&&!st.stopped)playAlarm()}).catch(playAlarm);
+}
+// 在通知列按了「停止」，畫面也回到目前時間
+function syncStopped(){
+  if(!PA||cfg.mode!=='cd'||Date.now()/1000<cfg.end-3)return;
+  PA.status().then(st=>{if(cfg.mode!=='cd')return;if(st.restart&&+st.restart>0&&cfg.dur){restartRing(Math.round(+st.restart/1000));return}if(st.stopped)stopRing()}).catch(()=>{});
+}
+setInterval(syncStopped,1000);
+function playAlarm(){
+  const a=$('alarm-audio');a.src=ringURL(ring.sound);a.muted=muted;
+  a.play().catch(()=>{a.src=barkURL;a.play().catch(()=>{})});
+}
+function tick(){
+  const now=Date.now()/1000;
+  if(cfg.mode==='cd'&&!cfg.rung&&now>=cfg.end)startRing();
+  if(ringing&&now>=stopAt)stopRing();
+  syncLast3();
+}
+function syncLast3(){
+  $('cd-audio').pause();return;            // 已取消最後 3 秒的倒數提示音
+  const a=$('cd-audio'),left=cfg.end-Date.now()/1000;
+  if(cfg.mode!=='cd'||cfg.rung||muted||armed||left>3||left<=.2){a.pause();return}
+  if(!a.getAttribute('src'))a.src=last3URL();
+  if(a.paused){a.currentTime=3-left;a.play().catch(()=>{})}
+}
+function syncKeepAlive(){
+  const a=$('keep-audio');
+  if((cfg.mode==='cd'&&!cfg.rung)||ringing){
+    if(!a.getAttribute('src'))a.src=silentKeepURL();
+    if(a.paused)a.play().catch(()=>{});
+  }else a.pause();
+}
+function startRing(){
+  cfg.rung=true;saveCfg();ringing=true;
+  if(viewClock)showMode(cdTab());             // 時間到自動切回倒數畫面
+  stopAt=Date.now()/1000+ring.dur;
+  $('preview-audio').pause();$('cd-audio').pause();
+  $('stopbar').style.display='flex';placeStop();$('restart').style.display=cfg.dur&&!cfg.days?'block':'none';
+  ringFallback();
+  try{navigator.vibrate&&navigator.vibrate([250,120,250,120,400])}catch(e){}
+  if('mediaSession'in navigator){
+    navigator.mediaSession.metadata=new MediaMetadata({title:'時間到！',artist:'貓咪跳跳時鐘'});
+    navigator.mediaSession.setActionHandler('pause',()=>{if(ringing)stopRing()});
+  }
+}
+// 停止後回到「目前時間」
+// 每週重複的倒數：停止後接著倒數下一次
+function stopRing(){
+  if(cfg.days){showMode('target');setCfg(weeklyCfg(cfg.days,cfg.tod));return}
+  setCfg({mode:'clock',end:0,label:''});showMode('clock');setNote('',false);
+}
+$('stop').onclick=()=>{cancelNative();stopRing()};
+// 重新啟動：用同樣的倒數時間從頭再倒數
+function placeStop(){            // 按鈕放在地面與下方按鍵面板之間，不遮到貓咪
+  try{const b=$('stopbar'),pt=document.getElementById('panel').getBoundingClientRect().top;
+    b.style.top=Math.max(0,pt-b.offsetHeight-6)+'px'}catch(e){}
+}
+addEventListener('resize',()=>{if($('stopbar').style.display==='flex')placeStop()});
+function restartRing(end){
+  const dur=cfg.dur,label=cfg.label;if(!dur)return;
+  if(PA)cancelNative();
+  showMode('dur');
+  setCfg({mode:'cd',end:end||Math.floor(Date.now()/1000)+dur,label:label,dur:dur});
+  setNote('已重新啟動！',false);
+}
+$('restart').onclick=()=>restartRing();
+setInterval(tick,250);
+['keep-audio','cd-audio','alarm-audio'].forEach(id=>$(id).addEventListener('timeupdate',tick));
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)syncStopped();
+  tick();syncKeepAlive();
+});
+
+/* 鈴聲選擇頁 */
+let pick='bark',pickFile=null,prevTimer=0;
+$('spDur').add(new Option('直到按停止／確定',3600));
+for(let i=1;i<=59;i++)$('spDur').add(new Option(i+' 秒',i));
+for(let i=1;i<=30;i++)$('spDur').add(new Option(i+' 分鐘',i*60));
+function preview(id){
+  const a=$('preview-audio');clearTimeout(prevTimer);
+  a.src=id==='custom'&&pickFile?pickFile.url:ringURL(id);a.play().catch(()=>{});
+  prevTimer=setTimeout(()=>a.pause(),3000);
+}
+function buildList(){
+  const list=$('spList');list.innerHTML='';
+  const items=SOUNDS.slice();const name=pickFile?pickFile.name:customName;
+  if(name)items.push(['custom','🎧',name]);
+  items.forEach(([id,ic,nm])=>{
+    const el=document.createElement('div');el.className='it'+(pick===id?' sel':'');
+    el.innerHTML='<span class="ic">'+ic+'</span><span class="nm"></span><button>▶</button><span class="ck">✓</span>';
+    el.querySelector('.nm').textContent=nm;
+    el.onclick=()=>{pick=id;buildList()};
+    el.querySelector('button').onclick=e=>{e.stopPropagation();preview(id)};
+    list.appendChild(el);
+  });
+}
+function closeSp(){$('sp').classList.remove('open');$('preview-audio').pause();pickFile=null}
+$('ring').onclick=()=>{pick=ring.sound;pickFile=null;$('spDur').value=ring.dur;buildList();$('sp').classList.add('open')};
+$('spBack').onclick=closeSp;
+$('spUp').onclick=()=>$('spFile').click();
+$('spFile').onchange=e=>{const f=e.target.files[0];if(!f)return;
+  pickFile={blob:f,name:f.name.replace(/\.[^.]+$/,''),url:URL.createObjectURL(f)};pick='custom';buildList()};
+$('spSave').onclick=()=>{
+  if(pickFile){setCustom(pickFile.blob,pickFile.name);db('readwrite',s=>s.put({blob:customBlob,name:customName},'ring')).catch(()=>{})}
+  ring={sound:pick,dur:+$('spDur').value};
+  try{localStorage.setItem('puppyClockRing',JSON.stringify(ring))}catch(e){}
+  closeSp();armNative();
+};
+syncKeepAlive();
+
+// APK 由 Android 控制全螢幕，不需要全螢幕鈕
+if(NATIVE){$('fs').style.display='none';$('ring').style.left='8px';fsOff=true}
+if(cfg.days){dayMask=cfg.days}
+if(cfg.mode==='cd')showMode(cdTab());       // 重新開啟時顯示進行中的倒數
+if(staleWeekly){dayMask=staleWeekly.days;setCfg(weeklyCfg(staleWeekly.days,staleWeekly.tod))}else armNative();
+paintDays();
+
+if(!NATIVE&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+</script>
+</body>
+</html>
